@@ -357,3 +357,5 @@ Type checking and `pnpm build` / `uv run ruff check .` verify code correctness, 
 ## Claude Code helpers
 
 Project commands live in `.claude/commands/` (`/bump-version`, `/check-rbac` to audit route role protection against frontend gating, `/realm-import`) and subagents in `.claude/agents/` (`frontend-feature`, `helm-values`, `migration-author`).
+
+The skill `/fix-dependabot` (`.claude/skills/fix-dependabot/`) handles open Dependabot alerts from triage to release. Its scripts also work on their own: `smoke.py` builds the images and clicks through an isolated copy of the app, which is useful after any larger change.

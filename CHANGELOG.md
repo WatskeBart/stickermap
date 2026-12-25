@@ -14,6 +14,10 @@ highlight, prefixed **"For self-hosters:"**, so no release appears empty to a re
 
 ## [Unreleased]
 
+### Added
+
+- **`/fix-dependabot` skill for Claude Code** (`.claude/skills/fix-dependabot/`), which takes open Dependabot alerts from triage to release with three scripts. `alerts.py` resolves the fixes with pnpm and uv (a lockfile refresh first, then a version floor, then an override), with `pnpm audit` and `uv audit` as a second source. `smoke.py` builds the images and clicks through an isolated copy of the app. `release.py` carries out one release step at a time, so that each can be allowed separately.
+
 ## [1.25.1] - 2026-12-25
 
 ### Highlights
