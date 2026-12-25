@@ -4,6 +4,17 @@ allowBuilds:
   lmdb: true
   msgpackr-extract: true
 
+overrides:
+  # GHSA-3g3m-2fjr-6pw4 (glob), GHSA-c859-jr93-m5j4 and GHSA-g3hv-75wg-m249 (minimatch).
+  # No version floor raise can reach these: angular-server-side-configuration 22.1.2
+  # (latest) still declares `glob: ^10.0.0`, and no 10.x release is patched.
+  # 14.0.8 is the first glob whose own `minimatch: ^11.0.8` range excludes every
+  # vulnerable minimatch; 13.0.7 patches glob but still declares `minimatch: ^10.2.2`.
+  # The ngsscbuild builder only calls `glob.glob(pattern, { absolute, cwd, ignore })`,
+  # which works the same on 14.x.
+  # Remove once angular-server-side-configuration declares a patched glob itself.
+  'angular-server-side-configuration>glob': ^14.0.8
+
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - electron-to-chromium

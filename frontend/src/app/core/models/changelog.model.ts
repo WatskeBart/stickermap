@@ -9,6 +9,13 @@ export interface ChangelogRelease {
 
 export const CHANGELOG_DATA: ChangelogRelease[] = [
   {
+    version: '1.25.1',
+    date: '2026-12-25',
+    items: [
+      'Security updates to third-party libraries. Nothing changes in how the app works.',
+    ],
+  },
+  {
     version: '1.25.0',
     date: '2026-10-31',
     items: [
