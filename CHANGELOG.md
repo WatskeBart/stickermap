@@ -14,6 +14,31 @@ highlight, prefixed **"For self-hosters:"**, so no release appears empty to a re
 
 ## [Unreleased]
 
+## [1.25.1] - 2026-12-25
+
+### Highlights
+
+- Security updates to third-party libraries. Nothing changes in how the app works.
+
+### Security
+
+- Resolved 15 of the 16 open Dependabot alerts (3 critical, 6 high, 6 medium): 3 in the backend and 12 in the frontend. The 16th, for Pillow, has no patched release yet (see below). No application code changed.
+  - **`certifi`** 2026.4.22 → 2026.11.20 (critical — GHSA-6q48-6c7w-9gw2 / CVE-2026-144304: the bundle trusts a root certificate with compromised intermediate CA keys). Transitive through `requests`, `httpx` and `sentry-sdk`, so it is floored through `constraint-dependencies` in `backend/pyproject.toml`, at `>=2026.10.19`: the version the advisory recommends, one above the first patched one. This is the alert that matters most in this batch. `core/auth.py` fetches the Keycloak signing keys with `requests`, which verifies TLS against this bundle, so where the backend reaches Keycloak over HTTPS, an attacker on the network path could have supplied their own keys. The published 1.25.0 backend image was not affected: images install from `pyproject.toml` rather than `uv.lock`, and that one already contained 2026.10.23.
+  - **`dnspython`** 2.8.0 → 2.9.2 (2 high — GHSA-45c3-73f7-pv4m / CVE-2026-114605 and GHSA-vvf4-9x63-8xvv / CVE-2026-128089: excessive CPU and memory use on crafted DNS messages and zone files). Transitive through `email-validator` and floored in the same place, at `>=2.9.2`. Not reachable: the backend validates no e-mail addresses and parses no DNS data.
+  - **`vite`** 8.3.5 → 8.3.8 (critical — GHSA-p4f5-76q4-ffq7 / CVE-2026-140097: remote code execution through a development server that is exposed to the network). `@angular/build` pins an exact `vite` version and 22.3.0 is the first release with a patched one, so the `@angular/build` and `@angular/cli` floors moved from `^22.2.1` to `^22.3.0` (both resolve to 22.3.2). `pnpm start` listens on localhost only; the `docker` script (`ng serve --host 0.0.0.0`) is the one that exposed it. The production image serves static files through Caddy and never contained `vite`.
+  - **`cross-spawn`** 7.0.6 (1 critical, 2 high — GHSA-ghv9-86vm-4v8m / CVE-2026-137199, GHSA-w3gc-668g-rf8f / CVE-2026-137197 and GHSA-m6qr-m48x-3xhh / CVE-2026-137198: command and argument injection on Windows) is gone from the dependency tree. It came in through `glob`, which no longer depends on it.
+  - **`glob`** 10.5.0 → 14.0.9 (medium — GHSA-3g3m-2fjr-6pw4 / CVE-2026-118773: a cancelled search keeps reading the file system) and **`minimatch`** 9.0.9 → 11.0.22 (2 medium — GHSA-c859-jr93-m5j4 / CVE-2026-140006 and GHSA-g3hv-75wg-m249 / CVE-2026-118764: incorrect escaping and a denial of service on crafted patterns). Both come in through `angular-server-side-configuration`, which uses them at build time to find the environment files, always with the fixed pattern from `angular.json`. They needed an override, see Changed.
+  - **`domutils`** 4.0.2 → 4.1.2 (1 high, 2 medium — GHSA-42h4-gpjh-8xhf / CVE-2026-145165, GHSA-qx47-vpjg-465w / CVE-2026-145168 and GHSA-pvqx-4ghw-x6gp / CVE-2026-145158: quadratic time on deeply nested documents) and **`css-what`** 8.0.0 → 8.1.0 (medium — GHSA-4x64-245j-54h4 / CVE-2026-141401: CSS injection through crafted selectors). Build-time only, through `@angular/build` → `beasties`, which processes nothing but this project's own page and stylesheets.
+  - **`parse5`** 8.0.1 → 8.1.1 (high — GHSA-wp8c-jm64-5g84 / CVE-2026-133245: a crash on two consecutive low surrogates). Reached through the Angular CLI and `@angular/cdk`, which only uses it in its schematics, so it is not in the browser bundle.
+- **Still open: Pillow** (medium — GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940: a crash in `ImageMath` when dividing by -1). It affects every version up to and including 13.0.0, the latest. The fix is merged upstream and is expected in 13.1.0, planned for 2 January 2027. Neither the backend nor Pillow's own modules use `ImageMath`, so an uploaded image cannot trigger it.
+- `pnpm audit` is clean for both the production and full trees.
+
+### Changed
+
+- **`frontend/pnpm-workspace.yaml` has an override again**: `glob` is set to `^14.0.8`, for `angular-server-side-configuration` only. The latest release of that package (22.1.2) still declares `glob: ^10.0.0` and no 10.x version is patched, so neither a floor raise nor a lockfile refresh reaches the fix. 14.0.8 is the first version whose own dependency range excludes every vulnerable `minimatch`. The production build generates the same `ngssc.json` as before. Remove the override once `angular-server-side-configuration` moves to a patched `glob`.
+- **The Angular CLI and build tooling moved to 22.3** (from 22.2), as a consequence of the `vite` fix. The Angular framework packages, Angular Material and MapLibre GL keep the versions that shipped in 1.25.0. Ran `pnpm dedupe` afterwards, which also moved `baseline-browser-mapping` from 2.11.34 to 2.11.46 within its existing range.
+- Relocking also refreshed the project version recorded in both Python lockfiles, which `bump-version.py` does not touch (see 1.24.2).
+
 ## [1.25.0] - 2026-10-31
 
 ### Highlights
@@ -837,7 +862,8 @@ highlight, prefixed **"For self-hosters:"**, so no release appears empty to a re
 - CI pipeline with BuildKit-based container image builds
 - Dependabot configured for automated dependency updates
 
-[unreleased]: https://github.com/WatskeBart/stickermap/compare/1.25.0...HEAD
+[unreleased]: https://github.com/WatskeBart/stickermap/compare/1.25.1...HEAD
+[1.25.1]: https://github.com/WatskeBart/stickermap/compare/1.25.0...1.25.1
 [1.25.0]: https://github.com/WatskeBart/stickermap/compare/1.24.3...1.25.0
 [1.24.3]: https://github.com/WatskeBart/stickermap/compare/1.24.2...1.24.3
 [1.24.2]: https://github.com/WatskeBart/stickermap/compare/1.24.1...1.24.2
